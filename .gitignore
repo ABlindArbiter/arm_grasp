@@ -67,3 +67,6 @@ secrets.yaml
 测试命令.md
 .DS_Store
 Thumbs.db
+
+# ---- 个人交接文档（仅本地，不进仓库）----
+docs/plan/08_P1交接文档.md
