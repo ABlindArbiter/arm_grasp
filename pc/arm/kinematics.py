@@ -117,16 +117,17 @@ def _wrist_target(x: float, y: float, z: float, alpha: float):
     r_w = math.hypot(wx, wy)
     if r_w < 1e-9:
         # 腕点落在基座轴上：J1 奇异，没有唯一 q1
-        return q1, 0.0, D1 - wz, alpha, False
+        return q1, 0.0, D1 - wz, alpha, False, False
 
     q1_arm = math.atan2(wy, wx)
-    if math.cos(q1_arm - q1) < 0.0:
+    flip = math.cos(q1_arm - q1) < 0.0
+    if flip:
         # 腕点在目标反侧：a(pi - alpha) at q1+pi == a(alpha) at q1
         alpha_arm = math.pi - alpha
     else:
         alpha_arm = alpha
 
-    return q1_arm, r_w, D1 - wz, alpha_arm, True
+    return q1_arm, r_w, D1 - wz, alpha_arm, flip, True
 
 
 def _planar_2r(r: float, h: float):
@@ -167,13 +168,14 @@ def ik_analytic(x: float, y: float, z: float, alpha: float = -math.pi / 2, phi: 
     计划里的 `J4 = alpha - (J2+J3) - 零位偏置` 是关节角约定，
     和这里的 DH q4 差一个常数，偏置吸收。
     """
-    q1_arm, r_w, h, alpha_arm, ok = _wrist_target(x, y, z, alpha)
+    q1_arm, r_w, h, alpha_arm, flip, ok = _wrist_target(x, y, z, alpha)
     if not ok:
         return []
 
     sols = []
     for q2, q3 in _planar_2r(r_w, h):
         q4 = math.pi / 2 - alpha_arm - q2 - q3
+        # 翻侧时 φ/q5 的约定还没完全对齐（见 W6-3 统计）；先保持 J5 = φ - J1
         q5 = phi - q1_arm
         sols.append({
             "q": [_wrap(q1_arm), _wrap(q2), _wrap(q3), _wrap(q4), _wrap(q5)],
